@@ -1,4 +1,6 @@
-## Hi there 👋
+## Bienvenido a QuimArts's👋
+En breve podras acceder al sitio de gestión.
+No olvides loguearte para aceder a todas las funciones.
 
 <!--
 **quimarts/quimarts** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
