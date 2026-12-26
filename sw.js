@@ -4,35 +4,36 @@
 //    Con señal buena siempre baja la versión más nueva y la guarda para la próxima vez.
 //  • Las librerías externas (PDF, Excel, Supabase, tipografías) se guardan al instalar y se renuevan en segundo plano.
 //  • Los DATOS (Supabase) NO pasan por acá: los maneja la propia app con su copia local y su cola de cambios.
-const VERSION = 'v9'
+const VERSION = 'v10'
 const SHELL = 'quimarts-app-' + VERSION
 const LIBS = 'quimarts-libs-v2'
 const SCOPE = self.registration.scope
 const INDEX = new URL('./index.html', SCOPE).href
 
-const APP_ARCHIVOS = ['./index.html', './manifest.json', './css/estilos.css?v=9', './js/pwa.js?v=9',
-  './js/00-offline.js?v=9',
-  './js/01-nucleo.js?v=9',
-  './js/02-dashboard.js?v=9',
-  './js/03-insumos.js?v=9',
-  './js/04-proveedores.js?v=9',
-  './js/05-insumos-excel.js?v=9',
-  './js/06-formulas.js?v=9',
-  './js/07-inventario-productos.js?v=9',
-  './js/08-compras.js?v=9',
-  './js/09-ventas.js?v=9',
-  './js/10-clientes.js?v=9',
-  './js/11-reportes.js?v=9',
-  './js/12-interfaz.js?v=9',
-  './js/13-catalogo-pdf.js?v=9',
-  './js/14-anulaciones-ediciones.js?v=9',
-  './js/15-eliminaciones.js?v=9',
-  './js/16-tiempo-real.js?v=9',
-  './js/17-seguridad.js?v=9',
-  './js/18-usuarios.js?v=9',
-  './js/19-sincronizacion-app.js?v=9',
-  './js/20-opciones.js?v=9',
-  './js/21-arranque.js?v=9',
+const APP_ARCHIVOS = ['./index.html', './manifest.json', './css/estilos.css?v=10', './js/pwa.js?v=10',
+  './js/00-offline.js?v=10',
+  './js/01-nucleo.js?v=10',
+  './js/02-dashboard.js?v=10',
+  './js/03-insumos.js?v=10',
+  './js/04-proveedores.js?v=10',
+  './js/05-insumos-excel.js?v=10',
+  './js/06-formulas.js?v=10',
+  './js/07-inventario-productos.js?v=10',
+  './js/08-compras.js?v=10',
+  './js/09-ventas.js?v=10',
+  './js/10-clientes.js?v=10',
+  './js/11-reportes.js?v=10',
+  './js/12-interfaz.js?v=10',
+  './js/13-catalogo-pdf.js?v=10',
+  './js/14-anulaciones-ediciones.js?v=10',
+  './js/15-eliminaciones.js?v=10',
+  './js/16-tiempo-real.js?v=10',
+  './js/17-seguridad.js?v=10',
+  './js/18-usuarios.js?v=10',
+  './js/19-sincronizacion-app.js?v=10',
+  './js/20-opciones.js?v=10',
+  './js/22-permisos.js?v=10',
+  './js/23-arranque.js?v=10',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './favicon-32.png']
 const LIBRERIAS = [
   'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',

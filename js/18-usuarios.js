@@ -60,7 +60,7 @@ function usuarioActual(){
 function isSuperUser(){const u=usuarioActual();return !!u&&u.rol==='admin'}
 function setSuperUser(){}   // el Administrador ahora es simplemente la cuenta Administrador con sesión iniciada
 function esInvitado(){return !usuarioActual()&&!modoAbierto()}
-function paginaPermitida(p){return !esInvitado()||p==='dashboard'||p==='insumos'||p==='inventario'}
+function paginaPermitida(p){if(esInvitado())return p==='dashboard'||p==='insumos'||p==='inventario';const k=permisoDePagina(p);return !k||puede(k)}
 function opNombre(){const u=usuarioActual();return u?u.usuario:null}
 
 // ── Operador: queda registrado quién cargó/anuló cada cosa (si la columna todavía no existe en Supabase, se guarda igual sin ella) ──
@@ -92,10 +92,10 @@ async function usrSincronizar(){
     if(r.error)throw r.error
     nube=(r.data||[]).filter(x=>USR_REGEX.test(String(x.usuario||''))&&/^[0-9a-f-]{36}$/i.test(String(x.id||'')))
   }catch(e){return false}
-  const norm=x=>({id:x.id,usuario:x.usuario,clave_hash:x.clave_hash,rol:x.rol==='admin'?'admin':'operador',activo:x.activo!==false,estado:x.estado||(x.activo===false?'desactivado':'activo'),updated_at:x.updated_at})
+  const norm=x=>({id:x.id,usuario:x.usuario,clave_hash:x.clave_hash,rol:x.rol==='admin'?'admin':'operador',activo:x.activo!==false,estado:x.estado||(x.activo===false?'desactivado':'activo'),permisos:(x.permisos&&typeof x.permisos==='object')?x.permisos:{},updated_at:x.updated_at})
   const pendientes=usrLocal().filter(u=>u.pendiente)
   for(const u of pendientes){
-    const fila={id:u.id,usuario:u.usuario,clave_hash:u.clave_hash,rol:u.rol,activo:u.activo!==false,estado:estadoUsr(u),updated_at:u.updated_at}
+    const fila={id:u.id,usuario:u.usuario,clave_hash:u.clave_hash,rol:u.rol,activo:u.activo!==false,estado:estadoUsr(u),permisos:u.permisos||{},updated_at:u.updated_at}
     let r=await sb.from('usuarios').upsert(fila,{onConflict:'id'})
     if(r.error&&/estado/.test(r.error.message||'')){const {estado,...resto}=fila;r=await sb.from('usuarios').upsert(resto,{onConflict:'id'})}
     if(!r.error){
@@ -350,13 +350,14 @@ window.modalAdministrarUsuarios=async function(){
            <button class="btn btn-danger btn-sm" style="width:auto" onclick="usuarioEliminar('${u.id}',true)">Eliminar</button>`
         :`${soyYo||ultimoAdmin?'':`<button class="btn btn-ghost btn-sm" style="width:auto" onclick="usuarioCambiarRol('${u.id}')">${u.rol==='admin'?'Pasar a Operador':'Pasar a Administrador'}</button>
            <button class="btn btn-ghost btn-sm" style="width:auto" onclick="usuarioActivar('${u.id}')">${est==='desactivado'?'Activar':'Desactivar'}</button>`}
+          ${u.rol==='admin'?'':`<button class="btn btn-primary btn-sm" style="width:auto" onclick="modalPermisosUsuario('${u.id}')">🔐 Permisos</button>`}
           <button class="btn btn-ghost btn-sm" style="width:auto" onclick="modalClaveUsuario('${u.id}')">Restablecer clave</button>
           ${soyYo||ultimoAdmin?'':`<button class="btn btn-danger btn-sm" style="width:auto" onclick="usuarioEliminar('${u.id}',true)">Eliminar</button>`}`
       return `<div class="list-item" style="cursor:default;flex-wrap:wrap;gap:8px">
         <div class="list-item-left"><div class="list-item-title">${u.usuario}${soyYo?' (vos)':''}</div>
-          <div class="list-item-sub">${u.rol==='admin'?'Administrador':'Operador'} · ${estTxt}${u.pendiente?' · pendiente de subir':''}</div></div>
+          <div class="list-item-sub">${u.rol==='admin'?'Administrador':'Operador'} · ${estTxt}${u.rol!=='admin'&&u.permisos&&Object.keys(u.permisos).length?' · permisos personalizados':''}${u.pendiente?' · pendiente de subir':''}</div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${botones}</div></div>`}).join(''):'<div class="loading">Sin usuarios</div>'}</div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Por ahora: el Administrador puede todo y el Operador edita y carga poniendo motivo. Los permisos finos por rango se definen más adelante.</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:14px">El Administrador puede todo. A cada Operador le elegís con «🔐 Permisos» qué puede hacer; lo que no tenga habilitado muestra «Función deshabilitada».</div>
     <button class="btn btn-ghost" onclick="abrirOpciones()">← Volver a Opciones</button>`)
 }
 function usrPuedeAdministrar(u,permitirPropio){

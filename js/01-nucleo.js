@@ -70,7 +70,7 @@ window.omitirAlertas=function(e){
 }
 function irA(p){_paginaActual=p;document.querySelectorAll('.drawer-item').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('page-title').textContent=titulos[p]||p;cerrarDrawer();renderPagina(p)}
 window.navegar=function(p){
-  if(!paginaPermitida(p)){cerrarDrawer();toast('warn','Iniciá sesión para entrar a esta sección');abrirOpciones();return}
+  if(!paginaPermitida(p)){cerrarDrawer();if(esInvitado()){toast('warn','Iniciá sesión para entrar a esta sección');abrirOpciones()}else denegarPermiso();return}
   irA(p)
 }
 window.abrirDrawer=function(){document.getElementById('drawer-overlay').classList.add('open')}

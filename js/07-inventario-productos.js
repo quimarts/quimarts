@@ -25,6 +25,7 @@ async function renderInventario(){
     ${window._renderInventarioHTML(data)}`
 }
 window.modalNuevoProducto=async function(editId=null){
+  if(!puede(editId?'producto_editar':'producto_crear')){denegarPermiso();return}
   const {data:ins}=await sb.from('insumos').select('id,nombre,ppu,tipo').eq('activo',true).order('nombre')
   window._costo=0;window._sugerido=0;window._insumosCache=ins||[];window._variedadesTemp=[]
   window._varIdx=0
@@ -434,14 +435,14 @@ window.modalVerProducto=async function(id){
             onclick="pedirConfirmacionSegura({titulo:'🚫 Anular producción',descripcion:'Se revertirá el stock del producto y se devolverán los insumos consumidos.',onConfirm:m=>anularProduccion('${pr.id}',m)})">Anular</button>
         </div>`).join('')}
       </div>`:''}
-    ${isSuperUser()?'<button class="btn btn-ghost" style="margin-top:8px;width:100%;border-color:var(--warn);color:var(--warn)" onclick="modalNuevoProducto(\''+p.id+'\')">✏️ Editar producto (Administrador)</button>':''}
+    ${puede('producto_editar')?'<button class="btn btn-ghost" style="margin-top:8px;width:100%;border-color:var(--warn);color:var(--warn)" onclick="modalNuevoProducto(\''+p.id+'\')">✏️ Editar producto</button>':''}
     <div class="btn-row" style="margin-top:8px">
       <button class="btn btn-ghost" style="flex:1" onclick="cerrarModal()">Cancelar</button>
       <button class="btn btn-danger btn-sm" style="flex:0.5" onclick="pedirConfirmacionSegura({titulo:'🗑 Eliminar producto',descripcion:'El producto se desactivará. No revierte producciones previas.',conMotivo:false,onConfirm:()=>eliminarProducto('${p.id}')})">🗑 Eliminar</button>
     </div>`}`)
 }
 window.modalEditarProducto=async function(id){
-  if(!isSuperUser()){toast('error','Solo el Administrador puede editar productos');return}
+  if(!puede('producto_editar')){denegarPermiso();return}
   const [{data:p},{data:vars},{data:insData}]=await Promise.all([
     sb.from('productos').select('*').eq('id',id).single(),
     sb.from('producto_variedades').select('*').eq('producto_id',id).order('nombre'),

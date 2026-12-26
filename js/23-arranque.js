@@ -1,6 +1,7 @@
 //@@ QuimArts · Arranque: modo consulta sin sesión y apertura de la primera pantalla
-//@@ (archivo 21-arranque.js: se carga en orden, comparte el ámbito global con los demás)
+//@@ (archivo 23-arranque.js: se carga en orden, comparte el ámbito global con los demás)
 // ── Sin sesión la app es solo de consulta: ninguna acción que modifique datos funciona ──
+aplicarPermisos()
 const _MUTA=["guardarProveedor","eliminarProveedor","modalProveedor","modalNuevoProveedor","cerrarVenta","actualizarInsumo", "actualizarProducto", "actualizarVarVenta", "anularProduccion", "aplicarCargaInsumos", "cargarInsumosExcel", "eliminarCliente", "eliminarFormula", "eliminarInsumo", "eliminarProducto", "guardarCliente", "guardarCompra", "guardarEdicionFormula", "guardarFormula", "guardarInsumo", "guardarModificacionVenta", "guardarProducto", "modalAnularCompra", "modalAnularVenta", "modalEditarFormula", "modalEditarInsumo", "modalEditarProducto", "modalModificarVenta", "modalNuevaCompra", "modalNuevaFormula", "modalNuevaVenta", "modalNuevoCliente", "modalNuevoInsumo", "modalNuevoProducto", "producirFormula", "producirProducto"]
 _MUTA.forEach(n=>{const f=window[n];if(typeof f==='function')window[n]=function(...a){if(esInvitado()){toast('warn','Iniciá sesión para modificar');return}return f.apply(this,a)}})
 

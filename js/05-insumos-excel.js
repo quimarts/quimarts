@@ -32,7 +32,7 @@ function insParseNum(x){
 }
 
 window.descargarInsumosExcel=async function(){
-  if(!isSuperUser()){toast('error','Requiere Administrador');return}
+  if(!puede('insumo_excel')){denegarPermiso();return}
   if(typeof XLSX==='undefined'){toast('error','No se cargó la librería de Excel. Revisá la conexión y recargá la página.');return}
   toast('info','Preparando Excel…')
   const {data,error}=await sb.from('insumos').select('*').eq('activo',true).order('nombre')
@@ -110,7 +110,7 @@ window.cargarInsumosExcel=async function(input){
   const file=input?.files?.[0]
   if(input)input.value=''
   if(!file)return
-  if(!isSuperUser()){toast('error','Requiere Administrador');return}
+  if(!puede('insumo_excel')){denegarPermiso();return}
   if(typeof XLSX==='undefined'){toast('error','No se cargó la librería de Excel. Revisá la conexión y recargá la página.');return}
   toast('info','Leyendo archivo…')
   let filas
@@ -235,7 +235,7 @@ function mostrarPreviaInsumos(){
 }
 
 window.aplicarCargaInsumos=async function(){
-  if(!isSuperUser()){toast('error','Requiere Administrador');return}
+  if(!puede('insumo_excel')){denegarPermiso();return}
   const plan=window._planInsumos;if(!plan)return
   const crear=document.getElementById('ins-crear-nuevos')?document.getElementById('ins-crear-nuevos').checked:true
   const btn=document.getElementById('ins-aplicar');if(btn){btn.disabled=true;btn.textContent='Aplicando…'}

@@ -70,7 +70,7 @@ async function renderFormulas(){
   let data=cacheGet('formulas')
   if(!data){const r=await sb.from('formulas').select('*').eq('activo',true).order('nombre');data=r.data;cacheSet('formulas',data)}
   document.getElementById('content').innerHTML=`
-    <div style="display:flex;gap:10px;margin-bottom:16px"><button class="btn btn-primary" style="flex:1" onclick="modalNuevaFormula()">+ Nueva formula</button>${isSuperUser()?'<button class="btn btn-ghost" style="flex:1" onclick="recalcularTodasFormulas()">🔄 Recalcular costos</button>':''}</div>
+    <div style="display:flex;gap:10px;margin-bottom:16px"><button class="btn btn-primary" style="flex:1" onclick="modalNuevaFormula()">+ Nueva formula</button>${puede('formula_recalcular')?'<button class="btn btn-ghost" style="flex:1" onclick="recalcularTodasFormulas()">🔄 Recalcular costos</button>':''}</div>
     <div class="card">${!data?.length?'<div class="loading">Sin formulas cargadas</div>':data.map(f=>`<div class="list-item" onclick="modalVerFormula('${f.id}')"><div class="list-item-left"><div class="list-item-title">${f.nombre}</div><div class="list-item-sub">Rinde ${f.rendimiento} u</div></div><span style="color:var(--accent);font-size:18px">›</span></div>`).join('')}</div>`
 }
 
@@ -201,7 +201,7 @@ window.modalVerFormula=async function(id){
     </div>
     <div id="calc-res"></div>
     <button class="btn btn-success" style="margin-top:8px" onclick="producirFormula()">✅ Producir y descontar stock</button>
-    ${isSuperUser()?'<button class="btn btn-ghost" style="margin-top:8px;width:100%;border-color:var(--warn);color:var(--warn)" onclick="modalEditarFormula(\''+f.id+'\')">✏️ Editar fórmula (Administrador)</button>':''}
+    ${puede('formula_editar')?'<button class="btn btn-ghost" style="margin-top:8px;width:100%;border-color:var(--warn);color:var(--warn)" onclick="modalEditarFormula(\''+f.id+'\')">✏️ Editar fórmula</button>':''}
     <button class="btn btn-danger btn-sm" style="margin-top:8px;width:100%" onclick="eliminarFormula('${f.id}')">🗑 Eliminar fórmula</button>`)
   calcFormula()
 }

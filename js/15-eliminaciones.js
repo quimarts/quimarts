@@ -14,7 +14,7 @@ window.eliminarInsumo=async function(id){
   })
 }
 window.modalEditarFormula=async function(id){
-  if(!isSuperUser()){toast('error','Solo el Administrador puede editar fórmulas');return}
+  if(!puede('formula_editar')){denegarPermiso();return}
   const [{data:f},{data:comps},{data:insData}]=await Promise.all([
     sb.from('formulas').select('*').eq('id',id).single(),
     sb.from('formula_componentes').select('*,insumos(id,nombre,ppu)').eq('formula_id',id),

@@ -7,18 +7,18 @@ async function renderInsumos(){
   const provs=esInvitado()?[]:await provLista()
   const pt=i=>{const nm=i.proveedor_id?provNombre(i.proveedor_id,provs):'';return nm?' · 🏭 '+escHtml(nm):''}
   document.getElementById('content').innerHTML=`
-    ${esInvitado()?'<div style="font-size:12px;color:var(--muted);margin-bottom:12px">👁 Modo consulta: iniciá sesión (Opciones) para modificar.</div>':`<button class="btn btn-primary" style="margin-bottom:${isSuperUser()?'10':'16'}px" onclick="modalNuevoInsumo()">+ Nuevo insumo</button>`}
-    ${isSuperUser()?`<div class="btn-row" style="margin-bottom:16px">
+    ${esInvitado()?'<div style="font-size:12px;color:var(--muted);margin-bottom:12px">👁 Modo consulta: iniciá sesión (Opciones) para modificar.</div>':`<button class="btn btn-primary" style="margin-bottom:${puede('insumo_excel')?'10':'16'}px" onclick="modalNuevoInsumo()">+ Nuevo insumo</button>`}
+    ${puede('insumo_excel')&&!esInvitado()?`<div class="btn-row" style="margin-bottom:16px">
       <button class="btn btn-ghost" style="flex:1" onclick="descargarInsumosExcel()">⬇️ Descarga</button>
       <button class="btn btn-ghost" style="flex:1" onclick="document.getElementById('insumos-file').click()">⬆️ Carga</button>
       <input type="file" id="insumos-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="cargarInsumosExcel(this)">
     </div>`:''}
     <div class="card">${!data?.length?'<div class="loading">Sin insumos cargados</div>':data.map(i=>{
-      if(esIlimitado(i))return`<div class="list-item" onclick="${esInvitado()?'modalVerInsumo':'modalEditarInsumo'}('${i.id}')"><div class="list-item-left"><div class="list-item-title">${i.nombre}</div><div class="list-item-sub">${i.categoria||'Sin categoria'}${pt(i)}${esInvitado()?'':' · PPG/U: $0'}</div></div><div class="list-item-right"><span style="font-weight:700;color:var(--accent);font-size:18px">∞</span><span class="badge badge-purple">Ilimitado</span></div></div>`
+      if(esIlimitado(i))return`<div class="list-item" onclick="${(esInvitado()||!puede('insumo_editar'))?'modalVerInsumo':'modalEditarInsumo'}('${i.id}')"><div class="list-item-left"><div class="list-item-title">${i.nombre}</div><div class="list-item-sub">${i.categoria||'Sin categoria'}${pt(i)}${esInvitado()?'':' · PPG/U: $0'}</div></div><div class="list-item-right"><span style="font-weight:700;color:var(--accent);font-size:18px">∞</span><span class="badge badge-purple">Ilimitado</span></div></div>`
       const [cls,lbl,pct]=estadoInsumo(i.stock,i.stock_minimo)
       const pr=Math.min(Math.round(pct),100)
       const bc=cls==='green'?'var(--accent2)':cls==='warn'?'var(--warn)':'var(--danger)'
-      return`<div class="list-item" onclick="${esInvitado()?'modalVerInsumo':'modalEditarInsumo'}('${i.id}')"><div class="list-item-left"><div class="list-item-title">${i.nombre}</div><div class="list-item-sub">${i.categoria||'Sin categoria'}${pt(i)}${esInvitado()?'':' · PPG/U: $'+Number(i.ppu).toFixed(2)}</div><div class="pct-bar"><div class="pct-fill" style="width:${pr}%;background:${bc}"></div></div></div><div class="list-item-right"><span style="font-weight:700">${i.stock} u</span><span class="badge badge-${cls}">${lbl}</span></div></div>`
+      return`<div class="list-item" onclick="${(esInvitado()||!puede('insumo_editar'))?'modalVerInsumo':'modalEditarInsumo'}('${i.id}')"><div class="list-item-left"><div class="list-item-title">${i.nombre}</div><div class="list-item-sub">${i.categoria||'Sin categoria'}${pt(i)}${esInvitado()?'':' · PPG/U: $'+Number(i.ppu).toFixed(2)}</div><div class="pct-bar"><div class="pct-fill" style="width:${pr}%;background:${bc}"></div></div></div><div class="list-item-right"><span style="font-weight:700">${i.stock} u</span><span class="badge badge-${cls}">${lbl}</span></div></div>`
     }).join('')}</div>`
 }
 
