@@ -1,0 +1,11 @@
+//@@ QuimArts · Clientes
+//@@ (archivo 10-clientes.js: se carga en orden, comparte el ámbito global con los demás)
+async function renderClientes(){
+  const c=document.getElementById('content');c.innerHTML=skeleton(4)
+  let data=cacheGet('clientes')
+  if(!data){const r=await sb.from('clientes').select('*').order('nombre');data=r.data;cacheSet('clientes',data)}
+  document.getElementById('content').innerHTML=`<button class="btn btn-primary" style="margin-bottom:16px" onclick="modalNuevoCliente()">+ Nuevo cliente</button><div class="card">${!data?.length?'<div class="loading">Sin clientes</div>':data.map(c=>'<div class="list-item" style="cursor:default"><div class="list-item-left"><div class="list-item-title">'+(c.nombre||'')+' '+(c.apellido||'')+'</div><div class="list-item-sub">'+(c.telefono||'')+' '+(c.cuit_cuil?'· '+c.cuit_cuil:'')+'</div></div></div>').join('')}</div>`
+}
+window.modalNuevoCliente=function(){abrirModal(`<button class="modal-close" onclick="cerrarModal()">✕</button><div class="modal-title">👤 Nuevo cliente</div><div class="grid-2"><div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="cl-nom"></div><div class="form-group"><label class="form-label">Apellido</label><input class="form-input" id="cl-ape"></div></div><div class="form-group"><label class="form-label">Telefono</label><input class="form-input" id="cl-tel" type="tel"></div><div class="form-group"><label class="form-label">Email</label><input class="form-input" id="cl-mail" type="email"></div><div class="form-group"><label class="form-label">Direccion</label><input class="form-input" id="cl-dir"></div><div class="grid-2"><div class="form-group"><label class="form-label">DNI</label><input class="form-input" id="cl-dni"></div><div class="form-group"><label class="form-label">CUIT/CUIL</label><input class="form-input" id="cl-cuit"></div></div><button class="btn btn-primary" onclick="guardarCliente()">Guardar cliente</button>`)}
+window.guardarCliente=async function(){const {error}=await sb.from('clientes').insert({nombre:v('cl-nom'),apellido:v('cl-ape'),telefono:v('cl-tel'),email:v('cl-mail'),direccion:v('cl-dir'),dni:v('cl-dni'),cuit_cuil:v('cl-cuit')});if(error){toast('error','Error al guardar');return}cacheInvalidate('clientes');toast('success','Cliente guardado ✅');cerrarModal();renderClientes()}
+
