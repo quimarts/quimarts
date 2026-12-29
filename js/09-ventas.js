@@ -151,7 +151,7 @@ window.addItemVenta=function(prods,ins){
   }
 
   const precioSug=parseFloat(opt.dataset.sug)||0
-  const precioUnit=precioInput||parseFloat(opt.dataset.precio)||0
+  const precioUnit=(precioInputRaw!==''&&!isNaN(precioInput))?precioInput:(parseFloat(opt.dataset.precio)||0)   // 0 es un precio válido (regalo/cambio); solo el campo vacío usa el precio de lista
   const nombreBase=opt.dataset.nom||opt.text
   const nombreFinal=variedadNombre?nombreBase+' — '+variedadNombre:nombreBase
   // Si ya existe el mismo item, misma variedad y mismo precio, sumar cantidad
