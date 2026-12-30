@@ -2,15 +2,20 @@
 //@@ (archivo 07-inventario-productos.js: se carga en orden, comparte el ámbito global con los demás)
 window._renderInventarioHTML=function(data){
   if(!data||!data.length)return'<div class="card"><div class="loading">Sin productos cargados</div></div>'
-  var grupos={}
-  data.forEach(function(p){var cat=p.categoria||'Sin categoría';if(!grupos[cat])grupos[cat]=[];grupos[cat].push(p)})
-  var catKeys=Object.keys(grupos).sort(function(a,b){return a==='Sin categoría'?1:b==='Sin categoría'?-1:a.localeCompare(b)})
-  return catKeys.map(function(cat){
-    var rows=grupos[cat].map(function(p){
+  // Categoría general → Marca / Subcategoría. Mientras ningún producto tenga categoría general se ve igual que siempre (solo por marca).
+  var SIN='Sin categoría',hayCg=data.some(function(p){return p.categoria_general})
+  var ord=function(a,b){return a===SIN?1:b===SIN?-1:a.localeCompare(b)}
+  var gm={}
+  data.forEach(function(p){var cg=hayCg?(p.categoria_general||SIN):'',m=p.categoria||SIN,k=cg+'\u0000'+m;(gm[k]=gm[k]||{cg:cg,m:m,items:[]}).items.push(p)})
+  var cgPrev=null
+  return Object.keys(gm).map(function(k){return gm[k]}).sort(function(a,b){return ord(a.cg,b.cg)||ord(a.m,b.m)}).map(function(g){
+    var rows=g.items.map(function(p){
       var est=p.stock===0?['danger','Sin stock']:p.stock<=p.stock_minimo?['warn','Bajo']:['green','OK']
       return'<div class="list-item" onclick="modalVerProducto(\''+p.id+'\')"><div class="list-item-left"><div class="list-item-title">'+p.nombre+'</div><div class="list-item-sub">Precio: $'+Number(p.precio_venta).toFixed(2)+'</div></div><div class="list-item-right"><span style="font-weight:700">'+p.stock+' u</span><span class="badge badge-'+est[0]+'">'+est[1]+'</span></div></div>'
     }).join('')
-    return'<div class="section-title">'+cat+'</div><div class="card" style="margin-bottom:12px">'+rows+'</div>'
+    var cab=''
+    if(hayCg&&g.cg!==cgPrev){cab='<div class="section-title" style="font-size:15px;border-bottom:1px solid var(--border);padding-bottom:4px">'+g.cg+'</div>';cgPrev=g.cg}
+    return cab+'<div class="section-title"'+(hayCg?' style="opacity:.8;font-size:12px"':'')+'>'+g.m+'</div><div class="card" style="margin-bottom:12px">'+rows+'</div>'
   }).join('')
 }
 async function renderInventario(){
@@ -43,8 +48,9 @@ window.modalNuevoProducto=async function(editId=null){
   }
   // Helper: options con selección previa
   const mkSelOpts=(list,selId)=>(list||[]).map(i=>'<option value="'+i.id+'" data-ppu="'+i.ppu+'"'+(i.id===selId?' selected':'')+'>'+i.nombre+' $'+Number(i.ppu).toFixed(2)+'</option>').join('')
-  const {data:catData}=await sb.from('productos').select('categoria').eq('activo',true).not('categoria','is',null)
+  const {data:catData}=await sb.from('productos').select('categoria,categoria_general').eq('activo',true)
   const cats=[...new Set((catData||[]).map(r=>r.categoria).filter(Boolean))].sort()
+  const catsG=[...new Set((catData||[]).map(r=>r.categoria_general).filter(Boolean))].sort()
   const oE=ins?.filter(i=>i.tipo==='envase').map(i=>'<option value="'+i.id+'" data-ppu="'+i.ppu+'">'+i.nombre+' $'+Number(i.ppu).toFixed(2)+'</option>').join('')||''
   const oT=ins?.filter(i=>i.tipo==='etiqueta').map(i=>'<option value="'+i.id+'" data-ppu="'+i.ppu+'">'+i.nombre+' $'+Number(i.ppu).toFixed(2)+'</option>').join('')||''
   const oO=ins?.map(i=>'<option value="'+i.id+'" data-ppu="'+i.ppu+'">'+i.nombre+' $'+Number(i.ppu).toFixed(2)+'</option>').join('')||''
@@ -53,7 +59,11 @@ window.modalNuevoProducto=async function(editId=null){
     ${ep?'<div style="font-size:12px;color:var(--warn);margin-bottom:10px">⚠️ Administrador — cambios directos</div>':''}
     <div class="form-group"><label class="form-label">Nombre *</label><input class="form-input" id="p-nom" placeholder="Ej: Home Spray 250ml" value="${ep?.nombre||''}" ></div>
     <div class="form-group"><label class="form-label">Categoría</label>
-      <input class="form-input" id="p-cat" placeholder="Ej: Home Spray, Limpieza, Higiene..." list="p-cat-list" value="${ep?.categoria||''}">
+      <input class="form-input" id="p-catg" placeholder="Ej: Ropa, Hogar, Cocina, Aromatización..." list="p-catg-list" value="${ep?.categoria_general||''}">
+      <datalist id="p-catg-list"></datalist>
+    </div>
+    <div class="form-group"><label class="form-label">Marca / Subcategoría</label>
+      <input class="form-input" id="p-cat" placeholder="Ej: Línea Veltex: La ciencia de cuidar tu ropa" list="p-cat-list" value="${ep?.categoria||''}">
       <datalist id="p-cat-list"></datalist>
     </div>
     <div class="form-group"><label class="form-label">Descripción <span style="color:var(--muted);font-size:12px">(para el catálogo)</span></label>
@@ -100,6 +110,8 @@ window.modalNuevoProducto=async function(editId=null){
   document.addEventListener('click',cerrarSearchselFuera)
   const catList=document.getElementById('p-cat-list')
   if(catList)catList.innerHTML=cats.map(c=>'<option value="'+c+'">').join('')
+  const catgList=document.getElementById('p-catg-list')
+  if(catgList)catgList.innerHTML=catsG.map(c=>'<option value="'+c+'">').join('')
   // Precargar variedades si editando
   if(epVars.length){
     window._varIdx=0
@@ -337,7 +349,7 @@ window.recalcProd=function(aromaPPU=0,aromaCant=0){
 }
 window.guardarProducto=async function(){
   const nom=v('p-nom');if(!nom){toast('error','El nombre es obligatorio');return}
-  const {data:prod,error}=await sb.from('productos').insert({nombre:nom,categoria:v('p-cat')||null,descripcion:v('p-desc')||null,insumo_id:v('p-ins')||null,cantidad_insumo:n('p-cins'),envase_id:v('p-env')||null,etiqueta_id:v('p-etiq')||null,etiqueta_trasera_id:v('p-etiq-trasera')||null,mo_pct:n('p-mo'),ganancia_pct:n('p-gan'),ganancia_aroma_pct:n('p-ganaroma')||0,envasado_pct:n('p-envp'),costo:window._costo||0,precio_sugerido:window._sugerido||0,precio_venta:n('p-pventa')||window._sugerido||0,stock:n('p-stock'),stock_minimo:n('p-smin')}).select().single()
+  const {data:prod,error}=await sb.from('productos').insert({nombre:nom,categoria:v('p-cat')||null,categoria_general:v('p-catg')||null,descripcion:v('p-desc')||null,insumo_id:v('p-ins')||null,cantidad_insumo:n('p-cins'),envase_id:v('p-env')||null,etiqueta_id:v('p-etiq')||null,etiqueta_trasera_id:v('p-etiq-trasera')||null,mo_pct:n('p-mo'),ganancia_pct:n('p-gan'),ganancia_aroma_pct:n('p-ganaroma')||0,envasado_pct:n('p-envp'),costo:window._costo||0,precio_sugerido:window._sugerido||0,precio_venta:n('p-pventa')||window._sugerido||0,stock:n('p-stock'),stock_minimo:n('p-smin')}).select().single()
   if(error){toast('error','Error: '+error.message);return}
   // Guardar otros (tapas, precintos, etc.)
   const otrosNuevos=[]
@@ -476,7 +488,7 @@ window.modalEditarProducto=async function(id){
     '<div class="modal-title" style="color:var(--warn)">✏️ Editar: '+p.nombre+'</div>'+
     '<div style="font-size:12px;color:var(--warn);margin-bottom:12px">⚠️ Administrador — cambios directos</div>'+
     '<div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="ep-nom" value="'+p.nombre.replace(/"/g,'&quot;')+'"></div>'+
-    '<div class="form-group"><label class="form-label">Categoría</label><input class="form-input" id="ep-cat" value="'+(p.categoria||'')+'"></div>'+
+    '<div class="form-group"><label class="form-label">Marca / Subcategoría</label><input class="form-input" id="ep-cat" value="'+(p.categoria||'')+'"></div>'+
     '<div class="form-group"><label class="form-label">Descripción <span style="color:var(--muted);font-size:12px">(para el catálogo)</span></label><textarea class="form-input" id="ep-desc" rows="2">'+(p.descripcion||'')+'</textarea></div>'+
     '<div class="searchsel" id="ep-ins-wrap">'+
     '<input class="searchsel-input" id="ep-ins-search" placeholder="Insumo/fórmula principal..." autocomplete="off" oninput="filtrarEpIns()" onfocus="filtrarEpIns()" value="'+insNom+'">'+
@@ -529,6 +541,7 @@ window.actualizarProducto=async function(id){
   const {error:updErr}=await sb.from('productos').update({
     nombre:nom,
     categoria:v('p-cat')||null,
+    categoria_general:v('p-catg')||null,
     descripcion:v('p-desc')||null,
     insumo_id:v('p-ins')||null,
     cantidad_insumo:n('p-cins'),

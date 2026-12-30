@@ -8,4 +8,4 @@
   13 catálogo PDF · 14 anulaciones y ediciones · 15 eliminaciones · 16 tiempo real · 17 seguridad ·
   18 usuarios · 19 sincronización/instalación · 20 opciones · 22 permisos · 23 arranque.
 - `sw.js` — guarda la app para usarla sin conexión. **Si agregás o renombrás un archivo, hay que anotarlo en `APP_ARCHIVOS` de `sw.js`.**
-- Al publicar un cambio: subir `?v=11` → `?v=12` en `index.html` (y en `sw.js`, junto con `VERSION`) para que los celulares tomen los archivos nuevos.
+- Al publicar un cambio: subir `?v=12` → `?v=13` en `index.html` (y en `sw.js`, junto con `VERSION`) para que los celulares tomen los archivos nuevos.

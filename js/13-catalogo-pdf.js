@@ -15,7 +15,7 @@ window.generarCatalogoPDF = async function() {
   toast('info', 'Generando catálogo...')
   let prods = cacheGet('productos')
   if (!prods) {
-    const r = await sb.from('productos').select('id,nombre,precio_venta,categoria,descripcion').eq('activo', true).order('nombre')
+    const r = await sb.from('productos').select('id,nombre,precio_venta,categoria,categoria_general,descripcion').eq('activo', true).order('nombre')
     prods = r.data || []
   }
   if (!prods.length) { toast('warn', 'No hay productos cargados'); return }
@@ -82,21 +82,41 @@ window.generarCatalogoPDF = async function() {
 
   nuevaPagina()
 
-  // Agrupar por categoría para el PDF
-  const grupos = {}
-  prods.forEach(p => { const cat = p.categoria || 'Sin categoría'; if (!grupos[cat]) grupos[cat] = []; grupos[cat].push(p) })
-  const cats = Object.keys(grupos).sort((a, b) => a === 'Sin categoría' ? 1 : b === 'Sin categoría' ? -1 : a.localeCompare(b))
+  // Agrupar: Categoría → Marca / Subcategoría. Mientras ningún producto tenga categoría se agrupa solo por marca, como antes.
+  const SIN = 'Sin categoría'
+  const hayCg = prods.some(p => p.categoria_general)
+  const gmap = {}
+  prods.forEach(p => { const cg = hayCg ? (p.categoria_general || SIN) : ''; const m = p.categoria || SIN; const k = cg + '\u0000' + m; (gmap[k] = gmap[k] || { cg, m, items: [] }).items.push(p) })
+  const ord = (a, b) => a === SIN ? 1 : b === SIN ? -1 : a.localeCompare(b)
+  const bloques = Object.values(gmap).sort((a, b) => ord(a.cg, b.cg) || ord(a.m, b.m))
+  let cgPrev = null
 
-  cats.forEach(cat => {
-    // Header de categoría: barra azul, texto verde
+  bloques.forEach(bl => {
     if (y + 20 > 280) nuevaPagina()
-    doc.setFillColor(...PDF_AZUL)
-    doc.rect(M, y - 3, colW, 10, 'F')
-    doc.setFontSize(10).setFont('helvetica', 'bold').setTextColor(...PDF_VERDE)
-    doc.text(cat.toUpperCase(), M + 4, y + 4)
-    y += 12
+    // Categoría: barra azul, texto verde (solo cuando cambia)
+    if (hayCg && bl.cg !== cgPrev) {
+      doc.setFillColor(...PDF_AZUL)
+      doc.rect(M, y - 3, colW, 10, 'F')
+      doc.setFontSize(11).setFont('helvetica', 'bold').setTextColor(...PDF_VERDE)
+      doc.text(bl.cg.toUpperCase(), M + 4, y + 4)
+      y += 14
+      cgPrev = bl.cg
+    }
+    if (hayCg) {
+      // Marca / Subcategoría dentro de la categoría: solo texto
+      doc.setFontSize(9).setFont('helvetica', 'bold').setTextColor(...PDF_VERDE)
+      doc.text(bl.m, M + 2, y + 2)
+      y += 8
+    } else {
+      // Sin categorías cargadas: barra por marca, igual que antes
+      doc.setFillColor(...PDF_AZUL)
+      doc.rect(M, y - 3, colW, 10, 'F')
+      doc.setFontSize(10).setFont('helvetica', 'bold').setTextColor(...PDF_VERDE)
+      doc.text(bl.m.toUpperCase(), M + 4, y + 4)
+      y += 12
+    }
 
-    grupos[cat].forEach((p, idx) => {
+    bl.items.forEach((p, idx) => {
       const vars = varMap[p.id] || []
       const varLinea = vars.map(v => v.nombre).join('  •  ')
       const precioTxt = '$' + Number(p.precio_venta).toFixed(2)
@@ -156,7 +176,7 @@ window.generarCatalogoPDF = async function() {
 window.generarCatalogoProductoPDF = async function(id) {
   toast('info', 'Generando catálogo...')
   const [{ data: p }, { data: variedades }] = await Promise.all([
-    sb.from('productos').select('id,nombre,precio_venta,categoria,descripcion').eq('id', id).single(),
+    sb.from('productos').select('id,nombre,precio_venta,categoria,categoria_general,descripcion').eq('id', id).single(),
     sb.from('producto_variedades').select('nombre,stock').eq('producto_id', id).order('nombre')
   ])
   if (!p) { toast('error', 'No se pudo cargar el producto'); return }
@@ -187,11 +207,13 @@ window.generarCatalogoProductoPDF = async function(id) {
   let y = 60
 
   // Categoría (barra azul, texto verde)
-  if (p.categoria) {
+  if (p.categoria || p.categoria_general) {
     doc.setFillColor(...PDF_AZUL)
     doc.rect(M, y - 3, colW, 10, 'F')
     doc.setFontSize(10).setFont('helvetica', 'bold').setTextColor(...PDF_VERDE)
-    doc.text(p.categoria.toUpperCase(), M + 4, y + 4)
+    const tCab = [p.categoria_general, p.categoria].filter(Boolean).join(' · ').toUpperCase()
+    if (doc.getTextWidth(tCab) > colW - 8) doc.setFontSize(7)   // texto largo: letra más chica para que entre en la barra
+    doc.text(tCab, M + 4, y + 4)
     y += 16
   }
 
