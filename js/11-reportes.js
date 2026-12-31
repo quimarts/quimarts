@@ -187,7 +187,7 @@ window.generarReportePDF=async function(){
         itIdx===0?fecha:'',
         itIdx===0?fmtVentaRow(vt):'',
         itIdx===0?txt(cli,20):'',
-        itIdx===0?txt(vt.operador||'—',14):'',
+        itIdx===0?txt(nombreOp(vt.operador)||'—',14):'',
         itIdx===0?vt.estado_pago:'',
         itIdx===0?fmtM(vt.monto_pagado||vt.total):'',
         itIdx===0?fmtM(vt.saldo_pendiente||0):'',
@@ -262,7 +262,7 @@ window.generarReportePDF=async function(){
       c.tipo,
       txt(c.categoria_otro||'—',28),
       txt(c.proveedor||'—',32),
-      txt(c.operador||'—',22),
+      txt(nombreOp(c.operador)||'—',22),
       c.tipo==='insumo'?(c.cantidad||'—'):'—',
       c.tipo==='insumo'?fmtM(c.ppu_nuevo):'—',
       fmtM(monto),
@@ -299,7 +299,7 @@ window.generarReportePDF=async function(){
       anulVentas.forEach(vt=>{
         if(y>195){doc.addPage();pag++;y=drawTableHeader(20,colsAV)}
         const cli=vt.clientes?vt.clientes.nombre+' '+(vt.clientes.apellido||''):(vt.cliente_libre||'Consumidor Final')
-        y=drawRow(y,colsAV,[fmtF(vt.created_at),fmtVentaRow(vt),txt(cli,34),fmtM(vt.total),fmtF(vt.anulada_at),txt(vt.anulada_por||vt.operador||'—',24),txt(vt.motivo_anulacion||'—',W-M*2-158)])
+        y=drawRow(y,colsAV,[fmtF(vt.created_at),fmtVentaRow(vt),txt(cli,34),fmtM(vt.total),fmtF(vt.anulada_at),txt(nombreOp(vt.anulada_por||vt.operador)||'—',24),txt(vt.motivo_anulacion||'—',W-M*2-158)])
       })
       y+=4
     }
@@ -312,7 +312,7 @@ window.generarReportePDF=async function(){
       y=drawTableHeader(y,colsAC)
       anulCompras.forEach(c=>{
         if(y>195){doc.addPage();pag++;y=drawTableHeader(20,colsAC)}
-        y=drawRow(y,colsAC,[fmtF(c.created_at),txt(c.tipo==='insumo'?(c.insumos?.nombre||'Insumo'):(c.descripcion||'—'),49),fmtM(c.monto_total),fmtF(c.anulada_at),txt(c.anulada_por||c.operador||'—',24),txt(c.motivo_anulacion||'—',W-M*2-150)])
+        y=drawRow(y,colsAC,[fmtF(c.created_at),txt(c.tipo==='insumo'?(c.insumos?.nombre||'Insumo'):(c.descripcion||'—'),49),fmtM(c.monto_total),fmtF(c.anulada_at),txt(nombreOp(c.anulada_por||c.operador)||'—',24),txt(c.motivo_anulacion||'—',W-M*2-150)])
       })
       y+=4
     }
@@ -325,7 +325,7 @@ window.generarReportePDF=async function(){
       y=drawTableHeader(y,colsMod)
       audModif.forEach(a=>{
         if(y>195){doc.addPage();pag++;y=drawTableHeader(20,colsMod)}
-        y=drawRow(y,colsMod,[fmtF(a.created_at),txt(a.descripcion||'—',59),txt(a.operador||'—',24),txt(a.motivo||'—',W-M*2-114)])
+        y=drawRow(y,colsMod,[fmtF(a.created_at),txt(a.descripcion||'—',59),txt(nombreOp(a.operador)||'—',24),txt(a.motivo||'—',W-M*2-114)])
       })
     }
   }

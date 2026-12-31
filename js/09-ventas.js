@@ -273,7 +273,7 @@ window.modalComprobante=async function(id){
     <div class="card" style="margin-bottom:14px">
       <div class="list-item" style="cursor:default"><span style="color:var(--label)">Cliente</span><strong>${cli}</strong></div>
       <div class="list-item" style="cursor:default"><span style="color:var(--label)">Fecha</span><span>${fecha}</span></div>
-      ${vt.operador?`<div class="list-item" style="cursor:default"><span style="color:var(--label)">Operador</span><span>${escHtml(vt.operador)}</span></div>`:''}
+      ${vt.operador?`<div class="list-item" style="cursor:default"><span style="color:var(--label)">Operador</span><span>${escHtml(nombreOp(vt.operador))}</span></div>`:''}
       <div class="list-item" style="cursor:default"><span style="color:var(--label)">Pago</span><span>${vt.metodo_pago} · <span class="badge badge-${anulada?'gray':vt.estado_pago==='pagado'?'green':vt.estado_pago==='parcial'?'warn':'danger'}">${vt.estado_pago}</span></span></div>
       ${items.map(i=>'<div class="list-item" style="cursor:default"><span>'+i.nombre_item+' x'+i.cantidad+'</span><strong>$'+Number(i.subtotal).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+'</strong></div>').join('')}
       <div class="list-item" style="cursor:default;border-top:1px solid var(--border)"><strong>Total</strong><strong style="color:var(--accent2);font-size:18px">$${Number(vt.total).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div>
@@ -369,7 +369,7 @@ window.generarComprobantePDF=async function(id){
   doc.text('Cliente:',M,y)
   doc.setFont('helvetica','normal')
   doc.text(cli,M+16,y);y+=5
-  if(vt.operador){doc.setFont('helvetica','bold');doc.text('Operador:',M,y);doc.setFont('helvetica','normal');doc.text(String(vt.operador),M+16,y);y+=5}
+  if(vt.operador){doc.setFont('helvetica','bold');doc.text('Operador:',M,y);doc.setFont('helvetica','normal');doc.text(String(nombreOp(vt.operador)),M+16,y);y+=5}
   const cd=vt.clientes
   if(cd){
     doc.setFontSize(7).setTextColor(...GRIS)

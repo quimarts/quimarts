@@ -83,7 +83,7 @@ window.modalPermisosUsuario=function(id){
   const o=u.permisos||{}
   const val=it=>typeof o[it.k]==='boolean'?o[it.k]:it.d
   abrirModal(`<button class="modal-close" onclick="modalAdministrarUsuarios()">✕</button>
-    <div class="modal-title">🔐 Permisos de ${escHtml(u.usuario)}</div>
+    <div class="modal-title">🔐 Permisos de ${escHtml(nomUsr(u))}</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Tildá lo que puede hacer. Lo destildado muestra «Función deshabilitada. Contacte al administrador». Se aplica en todos sus dispositivos.</div>
     ${PERMISOS.map((g,gi)=>`<div class="section-title" style="display:flex;justify-content:space-between;align-items:center">${g.g}
       <span style="font-size:11px;font-weight:400"><a href="#" onclick="permGrupo(${gi},true);return false">todos</a> · <a href="#" onclick="permGrupo(${gi},false);return false">ninguno</a></span></div>
@@ -100,8 +100,8 @@ window.guardarPermisosUsuario=async function(id){
   document.querySelectorAll('.perm-chk').forEach(c=>{const it=_PERM_IDX[c.dataset.k];if(it&&c.checked!==!!it.d)ov[it.k]=c.checked})
   const r=await usrActualizar(id,{permisos:ov})
   if(r.ok){
-    try{await auditar({tipo:'permisos',referencia_id:id,descripcion:'Permisos de "'+u.usuario+'" modificados ('+Object.keys(ov).length+' distintos al valor por defecto)'})}catch(e){}
-    toast('success','Permisos de '+u.usuario+' guardados ✅'+(r.soloLocal?' (se suben al volver la conexión)':''))
+    try{await auditar({tipo:'permisos',referencia_id:id,descripcion:'Permisos de "'+nomUsr(u)+'" modificados ('+Object.keys(ov).length+' distintos al valor por defecto)'})}catch(e){}
+    toast('success','Permisos de '+escHtml(nomUsr(u))+' guardados ✅'+(r.soloLocal?' (se suben al volver la conexión)':''))
   }else toast('error',r.msg)
   modalAdministrarUsuarios()
 }

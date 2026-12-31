@@ -61,7 +61,20 @@ function isSuperUser(){const u=usuarioActual();return !!u&&u.rol==='admin'}
 function setSuperUser(){}   // el Administrador ahora es simplemente la cuenta Administrador con sesión iniciada
 function esInvitado(){return !usuarioActual()&&!modoAbierto()}
 function paginaPermitida(p){if(esInvitado())return p==='dashboard'||p==='insumos'||p==='inventario';const k=permisoDePagina(p);return !k||puede(k)}
-function opNombre(){const u=usuarioActual();return u?u.usuario:null}
+// El usuario es solo para el login: en pantalla y comprobantes va el nombre y apellido
+function nomUsr(u){return u?(u.nombre||u.usuario):null}
+function nombreOp(op){return nomUsr(usrBuscar(op))||op}   // registros viejos guardaron el usuario
+function opNombre(){return nomUsr(usuarioActual())}
+const MAIL_REGEX=/^[^\s@]+@[^\s@]+\.[^\s@]+$/
+function datosValidos(nombre,email){
+  if(nombre.length<3){toast('error','Ingresá nombre y apellido');return false}
+  if(!MAIL_REGEX.test(email)){toast('error','Ingresá un mail válido');return false}
+  return true
+}
+function camposDatos(p,u){
+  return `<div class="form-group"><label class="form-label">Nombre y apellido</label><input class="form-input" id="${p}-nom" autocomplete="off" autocapitalize="words" maxlength="60" value="${escHtml(u&&u.nombre)}"></div>
+    <div class="form-group"><label class="form-label">Mail</label><input class="form-input" id="${p}-mail" type="email" autocomplete="off" autocapitalize="off" value="${escHtml(u&&u.email)}"></div>`
+}
 
 // ── Operador: queda registrado quién cargó/anuló cada cosa (si la columna todavía no existe en Supabase, se guarda igual sin ella) ──
 const _sinCol={}
@@ -92,10 +105,10 @@ async function usrSincronizar(){
     if(r.error)throw r.error
     nube=(r.data||[]).filter(x=>USR_REGEX.test(String(x.usuario||''))&&/^[0-9a-f-]{36}$/i.test(String(x.id||'')))
   }catch(e){return false}
-  const norm=x=>({id:x.id,usuario:x.usuario,clave_hash:x.clave_hash,rol:x.rol==='admin'?'admin':'operador',activo:x.activo!==false,estado:x.estado||(x.activo===false?'desactivado':'activo'),permisos:(x.permisos&&typeof x.permisos==='object')?x.permisos:{},updated_at:x.updated_at})
+  const norm=x=>({id:x.id,usuario:x.usuario,nombre:x.nombre||'',email:x.email||'',clave_hash:x.clave_hash,rol:x.rol==='admin'?'admin':'operador',activo:x.activo!==false,estado:x.estado||(x.activo===false?'desactivado':'activo'),permisos:(x.permisos&&typeof x.permisos==='object')?x.permisos:{},updated_at:x.updated_at})
   const pendientes=usrLocal().filter(u=>u.pendiente)
   for(const u of pendientes){
-    const fila={id:u.id,usuario:u.usuario,clave_hash:u.clave_hash,rol:u.rol,activo:u.activo!==false,estado:estadoUsr(u),permisos:u.permisos||{},updated_at:u.updated_at}
+    const fila={id:u.id,usuario:u.usuario,nombre:u.nombre||null,email:u.email||null,clave_hash:u.clave_hash,rol:u.rol,activo:u.activo!==false,estado:estadoUsr(u),permisos:u.permisos||{},updated_at:u.updated_at}
     let r=await sb.from('usuarios').upsert(fila,{onConflict:'id'})
     if(r.error&&/estado/.test(r.error.message||'')){const {estado,...resto}=fila;r=await sb.from('usuarios').upsert(resto,{onConflict:'id'})}
     if(!r.error){
@@ -130,7 +143,7 @@ async function usrActualizar(id,patch){
 function iniciarSesionCon(reg){
   sesionGuardar(reg.id)
   try{localStorage.setItem(ULT_KEY,reg.usuario)}catch(e){}
-  toast('success','Sesión iniciada: '+reg.usuario+(reg.rol==='admin'?' · Administrador 🦸':' · Operador'))
+  toast('success','Sesión iniciada: '+escHtml(nomUsr(reg))+(reg.rol==='admin'?' · Administrador 🦸':' · Operador'))
   refrescarPagina()
   abrirOpciones()
   if(reg.rol==='admin')avisarPendientes()
@@ -180,7 +193,8 @@ window.cerrarSesion=function(){
 }
 
 window.crearUsuario=async function(){
-  const nombre=v('nu-user'),p1=rawVal('nu-pass'),p2=rawVal('nu-conf')
+  const nombre=v('nu-user'),p1=rawVal('nu-pass'),p2=rawVal('nu-conf'),nom=v('nu-nom'),email=v('nu-mail')
+  if(!datosValidos(nom,email))return
   if(!USR_REGEX.test(nombre)){toast('error','El usuario debe tener de 3 a 20 caracteres: letras, números, punto, guion o guion bajo');return}
   if(p1.length<CLAVE_MIN){toast('error','La contraseña debe tener al menos '+CLAVE_MIN+' caracteres');return}
   if(p1!==p2){toast('error','Las contraseñas no coinciden');return}
@@ -190,8 +204,8 @@ window.crearUsuario=async function(){
   // Solo si la nube respondió y no hay ningún Administrador activo, la primera cuenta nace Administrador (así nadie queda afuera)
   const primero=nubeOk&&!usrLocal().some(u=>u.rol==='admin'&&estadoUsr(u)==='activo')
   const est=primero?'activo':'pendiente'
-  const reg={id:uuid(),usuario:nombre,clave_hash:hash,rol:primero?'admin':'operador',...patchEstado(est),updated_at:new Date().toISOString()}
-  const fila={id:reg.id,usuario:reg.usuario,clave_hash:reg.clave_hash,rol:reg.rol,activo:reg.activo,estado:reg.estado,updated_at:reg.updated_at}
+  const reg={id:uuid(),usuario:nombre,nombre:nom,email,clave_hash:hash,rol:primero?'admin':'operador',...patchEstado(est),updated_at:new Date().toISOString()}
+  const fila={id:reg.id,usuario:reg.usuario,nombre:nom,email,clave_hash:reg.clave_hash,rol:reg.rol,activo:reg.activo,estado:reg.estado,updated_at:reg.updated_at}
   let r=await sb.from('usuarios').insert(fila)
   if(r.error&&/estado/.test(r.error.message||'')){const {estado,...resto}=fila;r=await sb.from('usuarios').insert(resto)}
   if(r.error){
@@ -207,14 +221,15 @@ window.crearUsuario=async function(){
 
 window.cambiarMiUsuario=async function(){
   const u=usuarioActual();if(!u)return
-  const nuevo=v('cu-new'),clave=rawVal('cu-pass')
+  const nuevo=v('cu-new'),clave=rawVal('cu-pass'),nom=v('cu-nom'),email=v('cu-mail')
+  if(!datosValidos(nom,email))return
   if(!USR_REGEX.test(nuevo)){toast('error','El usuario debe tener de 3 a 20 caracteres: letras, números, punto, guion o guion bajo');return}
   if(!(await verificarClave(clave,u.clave_hash))){toast('error','Contraseña actual incorrecta');return}
   const otro=usrBuscar(nuevo);if(otro&&otro.id!==u.id){toast('error','Ese usuario ya existe');return}
-  const r=await usrActualizar(u.id,{usuario:nuevo})
+  const r=await usrActualizar(u.id,{usuario:nuevo,nombre:nom,email})
   if(!r.ok){toast('error',r.msg);return}
   try{localStorage.setItem(ULT_KEY,nuevo)}catch(e){}
-  toast('success','Usuario cambiado a '+nuevo+' ✅');actualizarDrawer();abrirOpciones()
+  toast('success','Datos guardados ✅');actualizarDrawer();abrirOpciones()
 }
 
 window.cambiarMiClave=async function(){
@@ -237,7 +252,7 @@ function actualizarDrawer(){
     const ic=b.querySelector('.nav-icon');if(ic&&b.dataset.page==='formulas')ic.textContent='🔒'
   })
   const l=document.getElementById('opc-label'),u=usuarioActual()
-  if(l)l.textContent=u?'Opciones · '+u.usuario:'Opciones · Iniciar sesión'
+  if(l)l.textContent=u?'Opciones · '+nomUsr(u):'Opciones · Iniciar sesión'
 }
 function refrescarPagina(){actualizarDrawer();try{renderPagina(_paginaActual)}catch(e){}}
 function verificarPaginaActual(){if(!paginaPermitida(_paginaActual))irA('insumos')}
@@ -252,7 +267,7 @@ function pendientesHtml(){
   return `<div class="card" style="margin-bottom:14px;border-color:var(--warn)">
     <div class="card-header"><span class="card-title">👤 Cuentas esperando aprobación</span><span class="badge badge-warn">${p.length}</span></div>
     ${p.map(u=>`<div class="list-item" style="cursor:default;flex-wrap:wrap;gap:8px">
-      <div class="list-item-left"><div class="list-item-title">${u.usuario}</div><div class="list-item-sub">Cuenta nueva · quedaría como Operador</div></div>
+      <div class="list-item-left"><div class="list-item-title">${escHtml(nomUsr(u))}</div><div class="list-item-sub">${escHtml(u.usuario)} · ${escHtml(u.email)} · Cuenta nueva · quedaría como Operador</div></div>
       <div style="display:flex;gap:6px"><button class="btn btn-primary btn-sm" style="width:auto" onclick="usuarioAprobar('${u.id}',false)">Aprobar</button>
       <button class="btn btn-danger btn-sm" style="width:auto" onclick="usuarioEliminar('${u.id}',false)">Eliminar</button></div></div>`).join('')}
   </div>`
@@ -276,7 +291,8 @@ function cuentaCardHtml(){
         <button class="btn btn-primary" onclick="iniciarSesion()">Ingresar</button>
         ${sep}
         <div style="${lbl}">➕ Crear cuenta</div>
-        <div class="form-group"><label class="form-label">Usuario nuevo</label><input class="form-input" id="nu-user" autocomplete="off" autocapitalize="off" placeholder="3 a 20 caracteres, sin espacios"></div>
+        ${camposDatos('nu')}
+        <div class="form-group"><label class="form-label">Usuario (para ingresar)</label><input class="form-input" id="nu-user" autocomplete="off" autocapitalize="off" placeholder="3 a 20 caracteres, sin espacios"></div>
         <div class="grid-2">
           <div class="form-group" style="margin-bottom:0"><label class="form-label">Contraseña</label><input class="form-input" id="nu-pass" type="password" autocomplete="new-password" placeholder="Mínimo ${CLAVE_MIN}"></div>
           <div class="form-group" style="margin-bottom:0"><label class="form-label">Repetir</label><input class="form-input" id="nu-conf" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')crearUsuario()"></div>
@@ -293,17 +309,18 @@ function cuentaCardHtml(){
     <div class="card-header"><span class="card-title">👤 Mi cuenta</span></div>
     <div style="padding:14px 16px">
       <div style="background:rgba(56,217,169,.1);border:1px solid rgba(56,217,169,.3);border-radius:8px;padding:12px;font-size:13px;color:var(--accent2);margin-bottom:12px;font-weight:600">
-        ✅ Sesión iniciada: ${u.usuario} · ${admin?'Administrador':'Operador'}${u.pendiente?' · <span style="color:var(--warn)">pendiente de subir a la nube</span>':''}
+        ✅ Sesión iniciada: ${escHtml(nomUsr(u))} · ${admin?'Administrador':'Operador'}${u.pendiente?' · <span style="color:var(--warn)">pendiente de subir a la nube</span>':''}
       </div>
       <div style="font-size:12px;color:var(--muted);margin-bottom:12px">La sesión dura ${SES_HORAS} horas desde la última vez que usás la app.</div>
       <button class="btn btn-ghost" onclick="cerrarSesion()">Cerrar sesión</button>
       ${sep}
-      <div style="${lbl}">✏️ Cambiar usuario</div>
+      <div style="${lbl}">✏️ Mis datos</div>
+      ${camposDatos('cu',u)}
       <div class="grid-2">
-        <div class="form-group" style="margin-bottom:0"><label class="form-label">Usuario nuevo</label><input class="form-input" id="cu-new" autocomplete="off" autocapitalize="off" value="${u.usuario}"></div>
+        <div class="form-group" style="margin-bottom:0"><label class="form-label">Usuario (para ingresar)</label><input class="form-input" id="cu-new" autocomplete="off" autocapitalize="off" value="${u.usuario}"></div>
         <div class="form-group" style="margin-bottom:0"><label class="form-label">Contraseña actual</label><input class="form-input" id="cu-pass" type="password" autocomplete="current-password"></div>
       </div>
-      <button class="btn btn-ghost" style="margin-top:12px" onclick="cambiarMiUsuario()">Guardar usuario</button>
+      <button class="btn btn-ghost" style="margin-top:12px" onclick="cambiarMiUsuario()">Guardar datos</button>
       ${sep}
       <div style="${lbl}">🔑 Cambiar contraseña</div>
       <div class="form-group"><label class="form-label">Actual</label><input class="form-input" id="cc-act" type="password" autocomplete="current-password"></div>
@@ -315,7 +332,7 @@ function cuentaCardHtml(){
       ${sep}
       <div style="${lbl}">👆 Huella / Face ID</div>
       ${!waOk?'<div style="font-size:13px;color:var(--muted)">Tu navegador o dispositivo no soporta autenticación biométrica.</div>'
-        :tiene?`<div style="background:rgba(56,217,169,.1);border:1px solid rgba(56,217,169,.3);border-radius:8px;padding:12px;font-size:13px;color:var(--accent2);margin-bottom:12px">✅ Huella registrada para ${u.usuario} en este dispositivo. Sirve para ingresar y para confirmar acciones.</div>
+        :tiene?`<div style="background:rgba(56,217,169,.1);border:1px solid rgba(56,217,169,.3);border-radius:8px;padding:12px;font-size:13px;color:var(--accent2);margin-bottom:12px">✅ Huella registrada para ${escHtml(nomUsr(u))} en este dispositivo. Sirve para ingresar y para confirmar acciones.</div>
           <button class="btn btn-ghost" onclick="eliminarHuella()">🗑 Quitar mi huella de este dispositivo</button>`
         :`<div style="font-size:13px;color:var(--muted);margin-bottom:12px">Registrá tu huella para ingresar y confirmar sin escribir la contraseña en este dispositivo.</div>
           <button class="btn btn-primary" onclick="iniciarRegistroHuella()">👆 Registrar mi huella</button>`}
@@ -351,11 +368,12 @@ window.modalAdministrarUsuarios=async function(){
         :`${soyYo||ultimoAdmin?'':`<button class="btn btn-ghost btn-sm" style="width:auto" onclick="usuarioCambiarRol('${u.id}')">${u.rol==='admin'?'Pasar a Operador':'Pasar a Administrador'}</button>
            <button class="btn btn-ghost btn-sm" style="width:auto" onclick="usuarioActivar('${u.id}')">${est==='desactivado'?'Activar':'Desactivar'}</button>`}
           ${u.rol==='admin'?'':`<button class="btn btn-primary btn-sm" style="width:auto" onclick="modalPermisosUsuario('${u.id}')">🔐 Permisos</button>`}
+          <button class="btn btn-ghost btn-sm" style="width:auto" onclick="modalDatosUsuario('${u.id}')">✏️ Datos</button>
           <button class="btn btn-ghost btn-sm" style="width:auto" onclick="modalClaveUsuario('${u.id}')">Restablecer clave</button>
           ${soyYo||ultimoAdmin?'':`<button class="btn btn-danger btn-sm" style="width:auto" onclick="usuarioEliminar('${u.id}',true)">Eliminar</button>`}`
       return `<div class="list-item" style="cursor:default;flex-wrap:wrap;gap:8px">
-        <div class="list-item-left"><div class="list-item-title">${u.usuario}${soyYo?' (vos)':''}</div>
-          <div class="list-item-sub">${u.rol==='admin'?'Administrador':'Operador'} · ${estTxt}${u.rol!=='admin'&&u.permisos&&Object.keys(u.permisos).length?' · permisos personalizados':''}${u.pendiente?' · pendiente de subir':''}</div></div>
+        <div class="list-item-left"><div class="list-item-title">${escHtml(nomUsr(u))}${soyYo?' (vos)':''}</div>
+          <div class="list-item-sub">${escHtml(u.usuario)}${u.email?' · '+escHtml(u.email):''} · ${u.rol==='admin'?'Administrador':'Operador'} · ${estTxt}${u.rol!=='admin'&&u.permisos&&Object.keys(u.permisos).length?' · permisos personalizados':''}${u.pendiente?' · pendiente de subir':''}</div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${botones}</div></div>`}).join(''):'<div class="loading">Sin usuarios</div>'}</div>
     <div style="font-size:12px;color:var(--muted);margin-bottom:14px">El Administrador puede todo. A cada Operador le elegís con «🔐 Permisos» qué puede hacer; lo que no tenga habilitado muestra «Función deshabilitada».</div>
     <button class="btn btn-ghost" onclick="abrirOpciones()">← Volver a Opciones</button>`)
@@ -375,21 +393,21 @@ window.usuarioAprobar=async function(id,desdePanel){
   if(!isSuperUser()){toast('error','Requiere Administrador');return}
   const u=usrLocal().find(x=>x.id===id);if(!u)return
   const r=await usrActualizar(id,patchEstado('activo'))
-  toast(r.ok?'success':'error',r.ok?'Cuenta de '+u.usuario+' aprobada ✅':r.msg)
+  toast(r.ok?'success':'error',r.ok?'Cuenta de '+escHtml(nomUsr(u))+' aprobada ✅':r.msg)
   volverVistaUsuarios(desdePanel)
 }
 window.usuarioEliminar=function(id,desdePanel){
   const u=usrLocal().find(x=>x.id===id);if(!u||!usrPuedeAdministrar(u))return
   pedirAuth({
-    titulo:'🗑 Eliminar cuenta de '+u.usuario,
+    titulo:'🗑 Eliminar cuenta de '+escHtml(nomUsr(u)),
     descripcion:'La cuenta se borra del dispositivo y de la nube. Confirmá con tu contraseña o huella.',
     onSuccess:async()=>{
       const {error}=await sb.from('usuarios').delete().eq('id',id)
       if(error){toast('error','No se pudo eliminar (hace falta conexión): '+error.message);volverVistaUsuarios(desdePanel);return}
       usrGuardarLocal(usrLocal().filter(x=>x.id!==id))
       const m=waMapa();if(m[id]){delete m[id];waGuardar(m)}
-      await auditar({tipo:'eliminacion',referencia_id:id,descripcion:'Cuenta de usuario "'+u.usuario+'" eliminada',motivo:'Eliminado por Administrador'})
-      toast('warn','Cuenta de '+u.usuario+' eliminada 🗑')
+      await auditar({tipo:'eliminacion',referencia_id:id,descripcion:'Cuenta de usuario "'+nomUsr(u)+'" eliminada',motivo:'Eliminado por Administrador'})
+      toast('warn','Cuenta de '+escHtml(nomUsr(u))+' eliminada 🗑')
       volverVistaUsuarios(desdePanel)
     }
   })
@@ -398,20 +416,35 @@ window.usuarioCambiarRol=async function(id){
   const u=usrLocal().find(x=>x.id===id);if(!u||!usrPuedeAdministrar(u))return
   const nuevo=u.rol==='admin'?'operador':'admin'
   const r=await usrActualizar(id,{rol:nuevo})
-  toast(r.ok?'success':'error',r.ok?u.usuario+' ahora es '+(nuevo==='admin'?'Administrador':'Operador'):r.msg)
+  toast(r.ok?'success':'error',r.ok?escHtml(nomUsr(u))+' ahora es '+(nuevo==='admin'?'Administrador':'Operador'):r.msg)
   modalAdministrarUsuarios()
 }
 window.usuarioActivar=async function(id){
   const u=usrLocal().find(x=>x.id===id);if(!u||!usrPuedeAdministrar(u))return
   const activar=estadoUsr(u)!=='activo'
   const r=await usrActualizar(id,patchEstado(activar?'activo':'desactivado'))
-  toast(r.ok?'success':'error',r.ok?u.usuario+(activar?' activado':' desactivado'):r.msg)
+  toast(r.ok?'success':'error',r.ok?escHtml(nomUsr(u))+(activar?' activado':' desactivado'):r.msg)
+  modalAdministrarUsuarios()
+}
+window.modalDatosUsuario=function(id){
+  const u=usrLocal().find(x=>x.id===id);if(!u||!isSuperUser())return
+  abrirModal(`<button class="modal-close" onclick="cerrarModal()">✕</button>
+    <div class="modal-title">✏️ Datos de ${escHtml(u.usuario)}</div>
+    ${camposDatos('du',u)}
+    <div class="btn-row"><button class="btn btn-ghost" style="flex:1" onclick="modalAdministrarUsuarios()">Cancelar</button><button class="btn btn-primary" style="flex:1" onclick="guardarDatosUsuario('${id}')">Guardar</button></div>`)
+}
+window.guardarDatosUsuario=async function(id){
+  if(!isSuperUser()){toast('error','Requiere Administrador');return}
+  const nombre=v('du-nom'),email=v('du-mail')
+  if(!datosValidos(nombre,email))return
+  const r=await usrActualizar(id,{nombre,email})
+  toast(r.ok?'success':'error',r.ok?'Datos guardados ✅':r.msg)
   modalAdministrarUsuarios()
 }
 window.modalClaveUsuario=function(id){
   const u=usrLocal().find(x=>x.id===id);if(!u)return
   abrirModal(`<button class="modal-close" onclick="cerrarModal()">✕</button>
-    <div class="modal-title">🔑 Restablecer clave de ${u.usuario}</div>
+    <div class="modal-title">🔑 Restablecer clave de ${escHtml(nomUsr(u))}</div>
     <div class="form-group"><label class="form-label">Contraseña nueva</label><input class="form-input" id="rc-new" type="password" autocomplete="new-password" placeholder="Mínimo ${CLAVE_MIN}"></div>
     <div class="form-group"><label class="form-label">Repetir</label><input class="form-input" id="rc-conf" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')guardarClaveUsuario('${id}')"></div>
     <div class="btn-row"><button class="btn btn-ghost" style="flex:1" onclick="modalAdministrarUsuarios()">Cancelar</button><button class="btn btn-primary" style="flex:1" onclick="guardarClaveUsuario('${id}')">Guardar</button></div>`)

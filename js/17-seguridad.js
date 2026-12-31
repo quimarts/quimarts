@@ -23,7 +23,7 @@ async function registrarHuella(u) {
       publicKey: {
         challenge,
         rp: { name: 'QuimArts', id: location.hostname },
-        user: { id: new TextEncoder().encode(u.id), name: u.usuario, displayName: u.usuario },
+        user: { id: new TextEncoder().encode(u.id), name: u.usuario, displayName: nomUsr(u) },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
         authenticatorSelection: { userVerification: 'required', residentKey: 'preferred' },
         timeout: 60000
@@ -77,7 +77,7 @@ window.pedirAuth = function({ titulo, descripcion, conMotivo = false, etiquetaMo
     ${tieneHuella ? `
       <button class="btn btn-primary" style="margin-bottom:10px" onclick="authConHuella()">👆 Usar huella / Face ID</button>
       <div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:10px">— o —</div>` : ''}
-    <div class="form-group"><label class="form-label">${u ? 'Tu contraseña (' + u.usuario + ')' : 'Contraseña de administrador'}</label>
+    <div class="form-group"><label class="form-label">${u ? 'Tu contraseña (' + escHtml(nomUsr(u)) + ')' : 'Contraseña de administrador'}</label>
       <input class="form-input" id="auth-pass" type="password" placeholder="Contraseña" onkeydown="if(event.key==='Enter')authConPass()"></div>
     <div class="btn-row">
       <button class="btn btn-ghost" style="flex:1" onclick="cerrarModal()">Cancelar</button>
