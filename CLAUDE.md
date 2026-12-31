@@ -5,7 +5,7 @@ jsPDF y SheetJS por CDN. Se publica en GitHub Pages (`/quimarts/`). Responder si
 
 ## Estructura (leer `ESTRUCTURA.md` solo si hace falta)
 - `index.html` solo tiene la pantalla y la lista de `<script src="js/NN-…js?v=N">`. Los módulos comparten el ámbito global y se cargan **en orden numérico**.
-- `js/`: 00 offline · 01 núcleo (cliente Supabase, navegación, numeración) · 02 inicio · 03 insumos · 04 proveedores · 05 Excel de insumos · 06 fórmulas · 07 inventario y productos · 08 compras · 09 ventas · 10 clientes · 11 reportes · 12 interfaz (modal, toast) · 13 catálogo PDF · 14 anulaciones y ediciones · 15 eliminaciones · 16 tiempo real · 17 seguridad · 18 usuarios y sesión · 19 sincronización/instalación · 20 opciones · 22 permisos · 23 arranque.
+- `js/`: 00 offline · 01 núcleo (cliente Supabase, navegación, numeración) · 02 inicio · 03 insumos · 04 proveedores · 05 Excel de insumos · 06 fórmulas · 07 inventario y productos · 08 compras · 09 ventas · 10 clientes · 11 reportes · 12 interfaz (modal, toast) · 13 catálogo PDF · 14 anulaciones y ediciones · 15 eliminaciones · 16 tiempo real · 17 seguridad · 18 usuarios y sesión · 19 sincronización/instalación · 20 opciones · 21 retomar · 22 permisos · 23 arranque.
 - Un cambio en un módulo → abrir solo ese archivo (y buscar con grep quién usa la función antes de cambiarla).
 - `sb` es una fachada con copia local y cola de escritura (00-offline); `sbReal` es el cliente real.
 
